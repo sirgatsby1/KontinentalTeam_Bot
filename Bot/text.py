@@ -9,35 +9,37 @@ class T:
         mentor = None
         if user.get('mentor_id'):
             m = db.get_user(user['mentor_id'])
-            if m:
-                mentor = f"@{m.get('username', m['user_id'])}"
+            if m: mentor = f"@{m.get('username', m['user_id'])}"
         lvl = LEVELS.get(user.get('level', 1), LEVELS[1])
         return f"""
 <b>👤 {user.get('full_name', 'Пользователь')}</b>
-🏷 Тег: <code>#{user.get('tag','?')}</code>
-📊 Уровень: <b>{lvl['name']}</b> (+{lvl['bonus']}%)
+🏷 <b>Тег:</b> <code>#{user.get('tag','?')}</code>
+📊 <b>Уровень:</b> {lvl['name']} (+{lvl['bonus']}%)
 
 <b>💰 Кошельки:</b>
-├ USDT: <b>{user.get('balance_usdt',0):.2f}</b>
-├ Монеты: <b>{user.get('balance_coins',0)} 🪙</b>
-└ Процент: <b>{user.get('percent',DEFAULT_PERCENT)}%</b>
+├ <b>USDT:</b> {user.get('balance_usdt',0):.2f}
+├ <b>Coin:</b> 🪙{user.get('balance_coins',0)}
+└ <b>Процент выплаты:</b> {user.get('percent',DEFAULT_PERCENT)}%
 
 <b>📈 Статистика:</b>
-├ Заработано: <b>{user.get('total_earned',0):.2f} USDT</b>
-├ Чеков: <b>{user.get('checks_created',0)}</b>
-├ Выплат: <b>{user.get('payments_count',0)}</b>
-└ Рефералов: <b>{refs}</b>
+├ <b>Заработано:</b> {user.get('total_earned',0):.2f} USDT
+├ <b>Чеков создано:</b> {user.get('checks_created',0)}
+├ <b>Выплачено:</b> {user.get('payments_count',0)}
+└ <b>Рефералов:</b> {refs}
 
-🏛 Клан: {clan['name'] if clan else 'Нет'}
-👨‍🏫 Наставник: {mentor or 'Нет'}
+🥋 <b>Клан:</b> {clan['name'] if clan else '❌'}
+👨‍🏫 <b>Наставник:</b> {mentor or '❌'}
 """
 
-    AFTER_CAPTCHA = "<b>🪄 Добро пожаловать! Заполни анкету чтобы присоединиться.</b>"
-    FORM_Q1 = "<b>📝 Был ли опыт в других командах?</b>\n\nЕсли <b>ДА</b> — напиши подробно."
-    FORM_Q2 = "<b>⏰ Сколько времени готов уделять работе в день?</b>"
+    AFTER_CAPTCHA = "<b>🪄 {user['full_name']} - Добро пожаловать в официальный бот топ-7 команды по Европе Kontinental Team! \n\n"
+    "❗ Команда открылась недавно - Мы принимаем без опыта, но так не долго). Заполняй анкету!</b>"
+    FORM_Q1 = "<b>📝 Расскажи подробно о своем опыте в других командах если он был.</b>"
+    FORM_Q2 = "<b>⏰ Сколько времени готов уделять работе//день?</b>"
     FORM_Q3 = "<b>📊 Оцени свой уровень (0/10) и расскажи о себе.</b>"
-    FORM_DONE = "<b>✅ Заявка отправлена! Ожидай решения.</b>"
-    APPROVED = "<b>🎉 Ты в команде! Жми /start</b>"
+    FORM_DONE = "<b>✅ Заявка отправлена! Ожидай решения модерации. </b>\n\n"
+    "Рассматриваем не более чем в течении 24-x/ч"
+    APPROVED = "<b>🎉 Твоя заявка была одобрена модерацией, ты в команде!\n\n" 
+    "Жми /start</b>"
     REJECTED = "<b>❌ Заявка отклонена.</b>"
 
     @staticmethod
@@ -55,7 +57,7 @@ class T:
 
     @staticmethod
     def check_start():
-        return f"<b>📝 СОЗДАНИЕ ЧЕКА</b>\n\nВыбери платформу.\nЛимит: {CHECK_MIN} – {CHECK_MAX} USDT"
+        return f"<b>📝 СОЗДАНИЕ ЧЕКА</b>\n\nВыбери платформу для создания личной ссылки.\n\n Лимит: {CHECK_MIN} – {CHECK_MAX} USDT"
 
     @staticmethod
     def check_amount(p):
@@ -82,7 +84,7 @@ class T:
 
     @staticmethod
     def wallet(user):
-        return f"<b>💰 КОШЕЛЁК</b>\n├ USDT: <b>{user.get('balance_usdt',0):.2f}</b>\n├ Монет: <b>{user.get('balance_coins',0)} 🪙</b>\n└ Курс: 1🪙 = {COIN_PRICE} USDT"
+        return f"<b>💰 КОШЕЛЁК</b>\n├ USDT: <b>{user.get('balance_usdt',0):.2f}</b>\n├ Монет: <b>{user.get('balance_coins',0)}</b>"
 
     @staticmethod
     def history(txs):
@@ -93,7 +95,7 @@ class T:
             t += f"{c} {tx['type']}: {tx['amount']:+.2f} — {tx['reason']}\n"
         return t
 
-    CASINO = f"<b>🎰 КАЗИНО</b>\n\nСтавки: {CASINO_MIN}–{CASINO_MAX} 🪙\n\nВыбери игру:"
+    CASINO = "<b>🤖 AI-АССИСТЕНТ</b>\n\nВ разработке.."
 
     @staticmethod
     def ref_panel(user):
@@ -103,27 +105,18 @@ class T:
 <b>👥 РЕФЕРАЛЫ</b>
 
 🔗 Твоя ссылка:
-<code>https://t.me/{(user.get('username') and '@'+user['username']) or 'bot'}?start=ref_{code}</code>
+<code>https://t.me/KontinentalTeam_Bot?start=ref_{code}</code>
 
 👤 Приглашено: <b>{len(refs)}</b>
 💰 Заработано: <b>{user.get('ref_earnings',0):.2f} USDT</b>
 🎁 Бонус за друга: {REF_COINS} 🪙 + {REF_USDT} USDT
 """
 
-    USEFUL = """
-<b>📚 ПОЛЕЗНАЯ ИНФОРМАЦИЯ</b>
+    TOOLS = "<b>🔧 ИНСТРУМЕНТЫ</b>\n\nВыбери раздел:"
+    AI = "<b>🤖 AI-АССИСТЕНТ</b>\n\nВ разработке.."
+    MENTORS = "<b>👨‍🏫 НАСТАВНИКИ</b>\n\nВ разработке.."
 
-Выбери раздел:
-"""
-
-    PAYMENTS_INFO = f"""
-<b>💰 ВЫПЛАТЫ</b>
-
-├ Минимальный вывод: {MIN_WITHDRAWAL} USDT
-├ Процент по умолчанию: {DEFAULT_PERCENT}%
-├ Понедельник и четверг — обработка выплат
-└ Вывод через запрос в боте
-"""
+    PAYMENTS_INFO = f"<b>💰 ВЫПЛАТЫ</b>\n├ Мин. вывод: {MIN_WITHDRAWAL} USDT\n├ Процент: {DEFAULT_PERCENT}%\n└ Пн и Чт — обработка"
 
     @staticmethod
     def clan_panel(user):
@@ -131,17 +124,15 @@ class T:
         if clan:
             m = db.get_clan_members(clan['id'])
             return f"<b>🏛 КЛАН: {clan['name']}</b>\n├ Участников: {len(m)}\n└ ID: {clan['id']}"
-        return f"<b>🏛 КЛАНЫ</b>\n\nСоздать клан: {CLAN_CREATE_COST} 🪙\nДо {CLAN_MAX_MEMBERS} человек"
+        return f"<b>🏛 КЛАНЫ</b>\n\nСоздать клан: {CLAN_CREATE_COST} 🪙"
 
     @staticmethod
     def admin_panel(s):
-        return f"<b>👑 АДМИН-ПАНЕЛЬ</b>\n\n├ Юзеров: {s['total']}\n├ Активных: {s['approved']}\n├ Заявок: {s['pending']}\n├ Чеков: {s['checks']}\n└ Заработано: {s['total_earned']:.2f} USDT"
+        return f"<b>👑 АДМИН</b>\n\n├ Юзеров: {s['total']}\n├ Активных: {s['approved']}\n├ Заявок: {s['pending']}\n├ Чеков: {s['checks']}\n└ Заработано: {s['total_earned']:.2f} USDT"
 
     @staticmethod
     def admin_withdraw(uid, name, amount, bal):
-        return f"<b>💸 ЗАПРОС НА ВЫВОД</b>\n\n👤 {name}\n🆔 <code>{uid}</code>\n💰 {amount} USDT\n💳 Остаток: {bal:.2f} USDT"
-
-    HELP = f"<b>❓ ПОМОЩЬ</b>\n\n/start — меню\nПоддержка: {SUPPORT_USERNAME}"
+        return f"<b>💸 ВЫВОД</b>\n\n👤 {name}\n🆔 <code>{uid}</code>\n💰 {amount} USDT\n💳 Остаток: {bal:.2f} USDT"
 
     ERRORS = {
         "not_approved": "❌ Не принят.",
@@ -152,5 +143,4 @@ class T:
         "too_high": f"❌ Макс: {CHECK_MAX} USDT.",
         "no_balance": "❌ Недостаточно.",
         "min_withdraw": f"❌ Мин вывод: {MIN_WITHDRAWAL} USDT.",
-        "no_mentors": "❌ Нет наставников.",
     }

@@ -2,21 +2,21 @@ import random
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ConversationHandler
 from telegram.constants import ParseMode
-
 from config import *
 from database import db
 from text import T
 from keyboards import K
 
+# Состояния
 CAPTCHA, FORM_Q1, FORM_Q2, FORM_Q3, FORM_SUB = range(5)
 CHECK_AMOUNT = 10
 WITHDRAW_AMOUNT = 11
 EDIT_TAG, EDIT_BIO = 12, 13
 CLAN_CREATE_NAME = 14
-ADM_SEARCH = 15
-ADM_ADDUSDT, ADM_ADDCOINS, ADM_PCT = 16, 17, 18
-ADM_BROADCAST = 19
-ROULETTE_AMOUNT = 20
+ROULETTE_AMOUNT = 15
+ADM_SEARCH = 20
+ADM_ADDUSDT, ADM_ADDCOINS, ADM_PCT = 21, 22, 23
+ADM_BROADCAST = 24
 
 EMOJI_SETS = [
     {"ok": "🍎", "bad": ["🍋","🍇","🥕","🍊","🍓","🍒"]},
@@ -41,9 +41,7 @@ async def notify_admins(context, text):
         except:
             pass
 
-# ═══════════════════════════════════════
-# /start
-# ═══════════════════════════════════════
+# ═══ /start ═══
 async def start(update: Update, context):
     uid = update.effective_user.id
     user = db.get_user(uid)
@@ -55,7 +53,7 @@ async def start(update: Update, context):
         if ref_user and ref_user['user_id'] != uid and not user:
             context.user_data['ref_by'] = ref_user['user_id']
             await update.message.reply_text(
-                f"🔗 Вы перешли по реферальной ссылке пользователя @{ref_user.get('username', ref_user['user_id'])}",
+                f"🔗 Вы перешли по реферальной ссылке @{ref_user.get('username', ref_user['user_id'])}",
                 parse_mode=ParseMode.HTML
             )
 
@@ -78,11 +76,9 @@ async def start(update: Update, context):
 
     if user and user['status'] == 'approved':
         return await show_menu(update, context)
-
     if user and user['status'] == 'rejected':
         await update.message.reply_text(T.ERRORS['rejected'])
         return ConversationHandler.END
-
     if db.get_application(uid):
         await update.message.reply_text(T.ERRORS['already'])
         return ConversationHandler.END
@@ -92,12 +88,7 @@ async def start(update: Update, context):
     emojis = [correct] + eset['bad']
     random.shuffle(emojis)
     context.user_data['cap_ok'] = correct
-
-    await update.message.reply_text(
-        f"<b>🤖 Нажми {correct}:</b>",
-        parse_mode=ParseMode.HTML,
-        reply_markup=K.captcha(emojis)
-    )
+    await update.message.reply_text(f"<b>🤖 Нажми {correct}:</b>", parse_mode=ParseMode.HTML, reply_markup=K.captcha(emojis))
     return CAPTCHA
 
 async def captcha_check(update: Update, context):
@@ -111,9 +102,7 @@ async def captcha_check(update: Update, context):
         await q.message.chat.send_message("<b>❌ /start</b>", parse_mode=ParseMode.HTML)
     return ConversationHandler.END
 
-# ═══════════════════════════════════════
-# АНКЕТА
-# ═══════════════════════════════════════
+# ═══ АНКЕТА ═══
 async def form_start(update: Update, context):
     q = update.callback_query
     await q.answer()
@@ -145,11 +134,7 @@ async def form_q3(update: Update, context):
     await update.message.delete()
     try: await context.bot.delete_message(update.effective_chat.id, context.user_data['msg_id'])
     except: pass
-    await update.message.chat.send_message(
-        "<b>📢 Подпишись на канал!</b>",
-        parse_mode=ParseMode.HTML,
-        reply_markup=K.check_sub()
-    )
+    await update.message.chat.send_message("<b>📢 Подпишись на канал!</b>", parse_mode=ParseMode.HTML, reply_markup=K.check_sub())
     return FORM_SUB
 
 async def form_sub_check(update: Update, context):
@@ -160,17 +145,11 @@ async def form_sub_check(update: Update, context):
         member = await context.bot.get_chat_member(CHANNEL_ID, uid)
         if member.status in ["creator", "administrator", "member"]:
             await q.message.delete()
-            answers = {
-                "exp": context.user_data.get('a1', ''),
-                "time": context.user_data.get('a2', ''),
-                "info": context.user_data.get('a3', '')
-            }
+            answers = {"exp": context.user_data.get('a1',''), "time": context.user_data.get('a2',''), "info": context.user_data.get('a3','')}
             db.add_application(uid, q.from_user.full_name, q.from_user.username, answers)
             for aid in ADMIN_IDS:
                 try:
-                    await context.bot.send_message(aid,
-                        f"<b>📩 ЗАЯВКА!</b>\n👤 {q.from_user.full_name}\n🆔 <code>{uid}</code>\n📎 @{q.from_user.username or 'нет'}\n📝 Опыт: {answers['exp']}\n⏰ Время: {answers['time']}\n💬 О себе: {answers['info']}",
-                        parse_mode=ParseMode.HTML, reply_markup=K.app_actions(uid))
+                    await context.bot.send_message(aid, f"<b>📩 ЗАЯВКА!</b>\n👤 {q.from_user.full_name}\n🆔 <code>{uid}</code>\n📎 @{q.from_user.username or 'нет'}\n📝 Опыт: {answers['exp']}\n⏰ Время: {answers['time']}\n💬 О себе: {answers['info']}", parse_mode=ParseMode.HTML, reply_markup=K.app_actions(uid))
                 except: pass
             await q.message.chat.send_message(T.FORM_DONE, parse_mode=ParseMode.HTML)
             return ConversationHandler.END
@@ -181,9 +160,7 @@ async def form_sub_check(update: Update, context):
         await q.answer("❌ Ошибка", show_alert=True)
         return FORM_SUB
 
-# ═══════════════════════════════════════
-# МЕНЮ
-# ═══════════════════════════════════════
+# ═══ МЕНЮ ═══
 async def show_menu(update: Update, context):
     uid = update.effective_user.id
     user = db.get_user(uid)
@@ -197,11 +174,10 @@ async def show_menu(update: Update, context):
     else:
         q = update.callback_query
         await q.answer()
-        await q.message.edit_text(txt, parse_mode=ParseMode.HTML, reply_markup=kb)
+        try: await q.message.edit_text(txt, parse_mode=ParseMode.HTML, reply_markup=kb)
+        except: pass
 
-# ═══════════════════════════════════════
-# ОБРАБОТЧИК КНОПОК
-# ═══════════════════════════════════════
+# ═══ ОБРАБОТЧИК МЕНЮ ═══
 async def menu_handler(update: Update, context):
     q = update.callback_query
     await q.answer()
@@ -209,42 +185,39 @@ async def menu_handler(update: Update, context):
     u = db.get_user(uid)
     d = q.data
 
-    if d == "menu":
-        return await show_menu(update, context)
+    if d == "menu": return await show_menu(update, context)
 
     # Профиль
     elif d == "profile_edit":
         await safe_edit(q, T.profile_edit(u), parse_mode=ParseMode.HTML, reply_markup=K.profile_edit())
-
     elif d == "edit_tag":
         await safe_edit(q, "🏷 Введи новый тег:", reply_markup=K.back("profile_edit"))
         context.user_data['edit'] = 'tag'
         return EDIT_TAG
-
     elif d == "edit_bio":
         await safe_edit(q, "📝 Введи описание:", reply_markup=K.back("profile_edit"))
         context.user_data['edit'] = 'bio'
         return EDIT_BIO
-
     elif d == "edit_hide":
         new = 0 if u.get('hide_stats') else 1
         db.update_user(uid, {"hide_stats": new})
         await q.answer(f"{'Скрыта' if new else 'Видна'}!")
-        return await q.message.edit_text(T.profile_edit(u), parse_mode=ParseMode.HTML, reply_markup=K.profile_edit())
+        u = db.get_user(uid)
+        return await safe_edit(q, T.profile_edit(u), parse_mode=ParseMode.HTML, reply_markup=K.profile_edit())
+    elif d == "profile_back": return await show_menu(update, context)
 
-    elif d == "profile_back":
-        return await show_menu(update, context)
+    # Рефералы
+    elif d == "ref_panel":
+        await safe_edit(q, T.ref_panel(u), parse_mode=ParseMode.HTML, reply_markup=K.back("profile_edit"))
 
     # Чеки
     elif d == "check_start":
         await safe_edit(q, T.check_start(), parse_mode=ParseMode.HTML, reply_markup=K.check_platforms())
-
     elif d.startswith("check_plat_"):
         p = d.replace("check_plat_", "")
         context.user_data['check_platform'] = p
         await safe_edit(q, T.check_amount(p), parse_mode=ParseMode.HTML, reply_markup=K.back("check_start"))
         return CHECK_AMOUNT
-
     elif d == "my_checks":
         checks = db.get_user_checks(uid)
         await safe_edit(q, T.my_checks(checks), parse_mode=ParseMode.HTML, reply_markup=K.back("menu"))
@@ -252,49 +225,35 @@ async def menu_handler(update: Update, context):
     # Кошелёк
     elif d == "wallet":
         await safe_edit(q, T.wallet(u), parse_mode=ParseMode.HTML, reply_markup=K.wallet_menu())
-
-    elif d == "wallet_back":
-        return await show_menu(update, context)
-
+    elif d == "wallet_back": return await show_menu(update, context)
     elif d == "daily":
-        if db.claim_daily(uid):
-            await q.answer(f"+{DAILY_COINS} 🪙!")
-        else:
-            await q.answer("Уже получал!")
-        return await q.message.edit_text(T.wallet(u), parse_mode=ParseMode.HTML, reply_markup=K.wallet_menu())
-
+        if db.claim_daily(uid): await q.answer(f"+{DAILY_COINS} 🪙!")
+        else: await q.answer("Уже получал!")
+        u = db.get_user(uid)
+        return await safe_edit(q, T.wallet(u), parse_mode=ParseMode.HTML, reply_markup=K.wallet_menu())
     elif d == "history":
         txs = db.get_transactions(uid)
         await safe_edit(q, T.history(txs), parse_mode=ParseMode.HTML, reply_markup=K.back("wallet"))
-
     elif d == "withdraw":
         bal = u.get('balance_usdt', 0)
-        await safe_edit(q,
-            f"💸 <b>ВЫВОД</b>\n\nБаланс: <b>{bal:.2f} USDT</b>\nМин: <b>{MIN_WITHDRAWAL}</b>\n\nВведи сумму:",
-            parse_mode=ParseMode.HTML, reply_markup=K.back("wallet"))
+        await safe_edit(q, f"💸 <b>ВЫВОД</b>\n\nБаланс: <b>{bal:.2f} USDT</b>\nМин: <b>{MIN_WITHDRAWAL}</b>\n\nВведи сумму:", parse_mode=ParseMode.HTML, reply_markup=K.back("wallet"))
         return WITHDRAW_AMOUNT
 
     # Казино
     elif d == "casino":
         await safe_edit(q, T.CASINO, parse_mode=ParseMode.HTML, reply_markup=K.casino_menu())
-
-    elif d == "casino_back":
-        return await show_menu(update, context)
-
+    elif d == "casino_back": return await show_menu(update, context)
     elif d in ("casino_dice", "casino_slots"):
         game = "dice" if d == "casino_dice" else "slots"
         context.user_data['casino_game'] = game
         await safe_edit(q, f"🎯 Ставка ({game}):", reply_markup=K.casino_bet(game))
-
     elif d == "casino_roulette":
         context.user_data['casino_game'] = 'roulette'
         await safe_edit(q, "🎯 Выбери число или цвет:", reply_markup=K.roulette_bet())
-
     elif d.startswith("rnum_") or d.startswith("rcolor_"):
         context.user_data['roulette_bet'] = d
         await safe_edit(q, "💰 Введи сумму ставки:", reply_markup=K.back("casino"))
         return ROULETTE_AMOUNT
-
     elif d.startswith("bet_"):
         _, game, amt = d.split("_")
         amt = int(amt)
@@ -302,11 +261,9 @@ async def menu_handler(update: Update, context):
         if coins < amt:
             await q.answer("❌ Мало монет!", show_alert=True)
             return
-
         db.update_user(uid, {"balance_coins": coins - amt})
-
         if game == "dice":
-            p, b = random.randint(1, 6), random.randint(1, 6)
+            p, b = random.randint(1,6), random.randint(1,6)
             if p > b:
                 win = amt * 2
                 db.update_user(uid, {"balance_coins": coins - amt + win})
@@ -316,7 +273,6 @@ async def menu_handler(update: Update, context):
                 await q.answer(f"🤝 {p}={b} | 0", show_alert=True)
             else:
                 await q.answer(f"🎲 {p} vs {b} | -{amt} 🪙", show_alert=True)
-
         elif game == "slots":
             s = [random.choice(["🍒","🍋","⭐","💎","7️⃣"]) for _ in range(3)]
             if len(set(s)) == 1:
@@ -329,49 +285,43 @@ async def menu_handler(update: Update, context):
                 await q.answer(f"🎰 {' '.join(s)} | +{win} 🪙", show_alert=True)
             else:
                 await q.answer(f"🎰 {' '.join(s)} | -{amt} 🪙", show_alert=True)
-
         return await show_menu(update, context)
-
-    # Рефералы
-    elif d == "ref_panel":
-        await safe_edit(q, T.ref_panel(u), parse_mode=ParseMode.HTML, reply_markup=K.back("profile_edit"))
-
-    # Полезная информация
-    elif d == "useful":
-        await safe_edit(q, T.USEFUL, parse_mode=ParseMode.HTML, reply_markup=K.useful())
-
-    elif d == "useful_back":
-        return await show_menu(update, context)
-
+    
+        # Инструменты
+    elif d == "tools":
+        await safe_edit(q, T.TOOLS, parse_mode=ParseMode.HTML, reply_markup=K.tools())
     elif d == "info_payments":
-        await safe_edit(q, T.PAYMENTS_INFO, parse_mode=ParseMode.HTML, reply_markup=K.back("useful"))
-
+        await safe_edit(q, T.PAYMENTS_INFO, parse_mode=ParseMode.HTML, reply_markup=K.back("tools"))
     elif d in ("info_manual", "info_parser", "info_checker"):
-        await safe_edit(q, "🔧 Раздел в разработке", reply_markup=K.back("useful"))
+        await safe_edit(q, "🔧 В разработке", reply_markup=K.back("tools"))
+    elif d == "training":
+        await safe_edit(q, "🎓 Инструктаж\n\nВ разработке.", parse_mode=ParseMode.HTML, reply_markup=K.back("tools"))
+
+    # AI
+    elif d == "ai":
+        await safe_edit(q, T.AI, parse_mode=ParseMode.HTML, reply_markup=K.back("menu"))
+
+    # Наставники
+    elif d == "mentors":
+        await safe_edit(q, T.MENTORS, parse_mode=ParseMode.HTML, reply_markup=K.back("menu"))
 
     # Кланы
     elif d == "clan":
         await safe_edit(q, T.clan_panel(u), parse_mode=ParseMode.HTML, reply_markup=K.clan_menu(u))
-
-    elif d == "clan_back":
-        return await show_menu(update, context)
-
+    elif d == "clan_back": return await show_menu(update, context)
     elif d == "clan_create":
         await safe_edit(q, "🏛 Введи название клана:", reply_markup=K.back("clan"))
         return CLAN_CREATE_NAME
-
     elif d == "clan_members":
         clan = db.get_clan(u.get('clan_id'))
         if clan:
             members = db.get_clan_members(clan['id'])
             txt = "<b>👥 УЧАСТНИКИ:</b>\n\n"
             for m in members:
-                txt += f"├ @{m.get('username') or m['user_id']} | {m.get('total_earned', 0):.1f} USDT\n"
+                txt += f"├ @{m.get('username') or m['user_id']} | {m.get('total_earned',0):.1f} USDT\n"
             await safe_edit(q, txt, parse_mode=ParseMode.HTML, reply_markup=K.back("clan"))
 
-# ═══════════════════════════════════════
-# СУММА ЧЕКА
-# ═══════════════════════════════════════
+# ═══ ЧЕК СУММА ═══
 async def check_amount(update: Update, context):
     uid = update.effective_user.id
     platform = context.user_data.get('check_platform', 'Heleket')
@@ -391,9 +341,7 @@ async def check_amount(update: Update, context):
         await update.message.reply_text(T.ERRORS['bad_amount'])
         return CHECK_AMOUNT
 
-# ═══════════════════════════════════════
-# СУММА ВЫВОДА
-# ═══════════════════════════════════════
+# ═══ ВЫВОД СУММА ═══
 async def withdraw_amount(update: Update, context):
     uid = update.effective_user.id
     u = db.get_user(uid)
@@ -406,18 +354,16 @@ async def withdraw_amount(update: Update, context):
             await update.message.reply_text(T.ERRORS['no_balance'])
             return WITHDRAW_AMOUNT
         db.add_withdrawal(uid, amount)
-        db.update_user(uid, {"balance_usdt": u['balance_usdt'] - amount, "payments_count": u.get('payments_count',0) + 1})
+        db.update_user(uid, {"balance_usdt": u['balance_usdt'] - amount, "payments_count": u.get('payments_count',0)+1})
         db.add_coins(uid, COIN_REWARDS['withdraw'], 'Вывод')
-        await notify_admins(context, T.admin_withdraw(uid, u.get('full_name','?'), amount, u['balance_usdt'] - amount))
+        await notify_admins(context, T.admin_withdraw(uid, u.get('full_name','?'), amount, u['balance_usdt']-amount))
         await update.message.reply_text(f"✅ Заявка на {amount} USDT отправлена!", reply_markup=K.back("wallet"))
         return ConversationHandler.END
     except ValueError:
         await update.message.reply_text(T.ERRORS['bad_amount'])
         return WITHDRAW_AMOUNT
 
-# ═══════════════════════════════════════
-# РУЛЕТКА - СУММА
-# ═══════════════════════════════════════
+# ═══ РУЛЕТКА СУММА ═══
 async def roulette_amount(update: Update, context):
     uid = update.effective_user.id
     u = db.get_user(uid)
@@ -425,17 +371,17 @@ async def roulette_amount(update: Update, context):
     try:
         amt = int(update.message.text.strip())
         if amt < CASINO_MIN or amt > CASINO_MAX:
-            await update.message.reply_text(f"❌ Ставка от {CASINO_MIN} до {CASINO_MAX}")
-            return ROULETTE_AMOUNT
+            await update.message.reply_text(f"❌ Ставка от {CASINO_MIN} до {CASINO_MAX}", reply_markup=K.back("casino"))
+            return ConversationHandler.END
         if u.get('balance_coins', 0) < amt:
-            await update.message.reply_text("❌ Мало монет!")
-            return ROULETTE_AMOUNT
+            await update.message.reply_text("❌ Мало монет!", reply_markup=K.back("casino"))
+            return ConversationHandler.END
 
         db.update_user(uid, {"balance_coins": u['balance_coins'] - amt})
         number = random.randint(0, 36)
         red_numbers = {1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
         color = "red" if number in red_numbers else ("black" if number != 0 else "zero")
-        result_text = f"🎯 Выпало: {number} {'🔴' if color == 'red' else '⚫' if color == 'black' else '🟢'}"
+        result_text = f"🎯 Выпало: {number} {'🔴' if color=='red' else '⚫' if color=='black' else '🟢'}"
 
         win = 0
         if bet_type.startswith("rnum_") and int(bet_type.replace("rnum_","")) == number:
@@ -447,17 +393,15 @@ async def roulette_amount(update: Update, context):
 
         if win > 0:
             db.update_user(uid, {"balance_coins": u['balance_coins'] - amt + win})
-            await update.message.reply_text(f"{result_text}\n🎉 Выигрыш: +{win} 🪙", reply_markup=K.back("casino"))
+            await update.message.reply_text(f"{result_text}\n🎉 +{win} 🪙", reply_markup=K.back("casino"))
         else:
-            await update.message.reply_text(f"{result_text}\n😢 Проигрыш: -{amt} 🪙", reply_markup=K.back("casino"))
+            await update.message.reply_text(f"{result_text}\n😢 -{amt} 🪙", reply_markup=K.back("casino"))
         return ConversationHandler.END
     except ValueError:
-        await update.message.reply_text("❌ Введи число")
+        await update.message.reply_text("❌ Введи число!", reply_markup=K.back("casino"))
         return ROULETTE_AMOUNT
 
-# ═══════════════════════════════════════
-# ПРОФИЛЬ
-# ═══════════════════════════════════════
+# ═══ ПРОФИЛЬ ═══
 async def edit_profile(update: Update, context):
     uid = update.effective_user.id
     what = context.user_data.get('edit')
@@ -467,13 +411,11 @@ async def edit_profile(update: Update, context):
         await update.message.reply_text(f"✅ Тег: #{text.replace('#','').upper()[:12]}", reply_markup=K.back("profile_edit"))
     elif what == 'bio':
         db.update_user(uid, {"bio": text[:200]})
-        await update.message.reply_text("✅ Био обновлено!", reply_markup=K.back("profile_edit"))
+        await update.message.reply_text("✅ Био обновлено.", reply_markup=K.back("profile_edit"))
     context.user_data['edit'] = None
     return ConversationHandler.END
 
-# ═══════════════════════════════════════
-# КЛАН
-# ═══════════════════════════════════════
+# ═══ КЛАН ═══
 async def clan_create(update: Update, context):
     name = update.message.text.strip()[:30]
     uid = update.effective_user.id
@@ -483,36 +425,28 @@ async def clan_create(update: Update, context):
         await update.message.reply_text(f"❌ Нужно {CLAN_CREATE_COST} 🪙", reply_markup=K.back("clan"))
     return ConversationHandler.END
 
-# ═══════════════════════════════════════
-# АДМИНКА
-# ═══════════════════════════════════════
+# ═══ АДМИНКА ═══
 async def admin_cmd(update: Update, context):
-    if not is_admin(update.effective_user.id):
-        return
+    if not is_admin(update.effective_user.id): return
     stats = db.get_stats()
     await update.message.reply_text(T.admin_panel(stats), parse_mode=ParseMode.HTML, reply_markup=K.admin())
 
 async def admin_handler(update: Update, context):
     q = update.callback_query
     await q.answer()
-    if not is_admin(q.from_user.id):
-        return
+    if not is_admin(q.from_user.id): return
     d = q.data
 
     if d == "adm_refresh":
         stats = db.get_stats()
         await q.message.edit_text(T.admin_panel(stats), parse_mode=ParseMode.HTML, reply_markup=K.admin())
-
     elif d == "adm_apps":
         apps = db.get_pending_apps()
         if apps:
             txt = "<b>📋 ЗАЯВКИ:</b>\n\n"
-            for a in apps:
-                txt += f"├ <code>{a['user_id']}</code> — {a['name']}\n├ Опыт: {a['answers'].get('exp','?')}\n├ Время: {a['answers'].get('time','?')}\n└ О себе: {a['answers'].get('info','?')}\n\n"
-        else:
-            txt = "📋 Нет заявок."
+            for a in apps: txt += f"├ <code>{a['user_id']}</code> — {a['name']}\n├ Опыт:{a['answers'].get('exp','?')}\n├ Время:{a['answers'].get('time','?')}\n└ О себе:{a['answers'].get('info','?')}\n\n"
+        else: txt = "📋 Нет заявок."
         await safe_edit(q, txt, parse_mode=ParseMode.HTML, reply_markup=K.back("adm_refresh"))
-
     elif d.startswith("adm_accept_"):
         uid = int(d.split("_")[2])
         app = db.get_application(uid)
@@ -521,53 +455,42 @@ async def admin_handler(update: Update, context):
         try: await context.bot.send_message(uid, T.APPROVED, parse_mode=ParseMode.HTML)
         except: pass
         await q.message.edit_text(f"✅ {uid} одобрен!")
-
     elif d.startswith("adm_reject_"):
         uid = int(d.split("_")[2])
         db.delete_application(uid)
         try: await context.bot.send_message(uid, T.REJECTED, parse_mode=ParseMode.HTML)
         except: pass
-        await q.message.edit_text(f"❌ {uid} отклонён")
-
+        await q.message.edit_text(f"❌ {uid}")
     elif d == "adm_users":
         users = db.get_all_users()
-        txt = f"<b>👥 ПОЛЬЗОВАТЕЛИ ({len(users)}):</b>\n\n"
-        for u in users[:30]:
-            txt += f"├ <code>{u['user_id']}</code> {u['full_name'][:20]} | {u['balance_usdt']:.1f}$ | {u['balance_coins']}🪙\n"
+        txt = f"<b>👥 {len(users)}:</b>\n\n"
+        for u in users[:30]: txt += f"├ <code>{u['user_id']}</code> {u['full_name'][:20]} | {u['balance_usdt']:.1f}$ | {u['balance_coins']}🪙\n"
         await safe_edit(q, txt, parse_mode=ParseMode.HTML, reply_markup=K.back("adm_refresh"))
-
     elif d == "adm_withdrawals":
         wds = db.get_pending_withdrawals()
         if wds:
             txt = "<b>💸 ВЫВОДЫ:</b>\n\n"
-            for w in wds:
-                txt += f"├ #{w['id']} <code>{w['user_id']}</code> {w.get('full_name','?')} — {w['amount']} USDT\n"
-        else:
-            txt = "💸 Нет заявок."
+            for w in wds: txt += f"├ #{w['id']} <code>{w['user_id']}</code> {w.get('full_name','?')} — {w['amount']} USDT\n"
+        else: txt = "💸 Нет заявок."
         await safe_edit(q, txt, parse_mode=ParseMode.HTML, reply_markup=K.back("adm_refresh"))
-
     elif d == "adm_search":
         await safe_edit(q, "🔍 ID:", reply_markup=K.back("adm_refresh"))
         return ADM_SEARCH
-
     elif d == "adm_broadcast":
         await safe_edit(q, "📢 Текст:", reply_markup=K.back("adm_refresh"))
         return ADM_BROADCAST
-
     elif d.startswith("adm_addusdt_"):
         uid = int(d.split("_")[2])
         context.user_data['adm_target'] = uid
         context.user_data['adm_state'] = 'usdt'
         await safe_edit(q, f"💰 Сумма USDT для <code>{uid}</code>:", parse_mode=ParseMode.HTML, reply_markup=K.back("adm_refresh"))
         return ADM_ADDUSDT
-
     elif d.startswith("adm_addcoins_"):
         uid = int(d.split("_")[2])
         context.user_data['adm_target'] = uid
         context.user_data['adm_state'] = 'coins'
         await safe_edit(q, f"🪙 Монет для <code>{uid}</code>:", parse_mode=ParseMode.HTML, reply_markup=K.back("adm_refresh"))
         return ADM_ADDCOINS
-
     elif d.startswith("adm_setpct_"):
         uid = int(d.split("_")[2])
         context.user_data['adm_target'] = uid
@@ -582,10 +505,8 @@ async def adm_search_user(update: Update, context):
         if u:
             txt = f"<b>👤 {u['full_name']}</b>\n🆔 <code>{uid}</code>\n🏷 #{u.get('tag','?')}\n💰 {u['balance_usdt']:.2f} | 🪙 {u['balance_coins']}\n📊 {u['percent']}%"
             await update.message.reply_text(txt, parse_mode=ParseMode.HTML, reply_markup=K.user_actions(uid))
-        else:
-            await update.message.reply_text("❌ Не найден", reply_markup=K.back("adm_refresh"))
-    except:
-        await update.message.reply_text("❌ ID число")
+        else: await update.message.reply_text("❌ Не найден", reply_markup=K.back("adm_refresh"))
+    except: await update.message.reply_text("❌ ID число")
     return ConversationHandler.END
 
 async def adm_add_value(update: Update, context):
@@ -605,16 +526,15 @@ async def adm_add_value(update: Update, context):
             await update.message.reply_text(f"✅ +{int(val)} 🪙", reply_markup=K.back("adm_refresh"))
         elif what == 'pct':
             db.update_user(uid, {"percent": int(val)})
-            await update.message.reply_text(f"✅ % изменён на {int(val)}", reply_markup=K.back("adm_refresh"))
-    except ValueError:
-        await update.message.reply_text("❌ Число!")
+            await update.message.reply_text(f"✅ % = {int(val)}", reply_markup=K.back("adm_refresh"))
+    except ValueError: await update.message.reply_text("❌ Число!")
     context.user_data['adm_target'] = None
     context.user_data['adm_state'] = None
     return ConversationHandler.END
 
 async def adm_broadcast_msg(update: Update, context):
     text = update.message.text
-    users = [u for u in db.get_all_users() if u.get('status') == 'approved']
+    users = [u for u in db.get_all_users() if u.get('status')=='approved']
     sent = 0
     for u in users:
         try:
@@ -624,16 +544,17 @@ async def adm_broadcast_msg(update: Update, context):
     await update.message.reply_text(f"📢 {sent}/{len(users)}", reply_markup=K.back("adm_refresh"))
     return ConversationHandler.END
 
-# ═══════════════════════════════════════
-# ЗАПУСК
-# ═══════════════════════════════════════
+# ═══ ЗАПУСК ═══
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
 
+
+    # Капча + старт
     app.add_handler(ConversationHandler(
         entry_points=[CommandHandler("start", start)],
         states={CAPTCHA: [CallbackQueryHandler(captcha_check, "cap_")]}, fallbacks=[]))
 
+    # Анкета
     app.add_handler(ConversationHandler(
         entry_points=[CallbackQueryHandler(form_start, "start_form")],
         states={
@@ -643,16 +564,25 @@ def main():
             FORM_SUB: [CallbackQueryHandler(form_sub_check, "check_sub")]
         }, fallbacks=[]))
 
+    # Чек сумма
     app.add_handler(ConversationHandler(
         entry_points=[CallbackQueryHandler(menu_handler, "check_plat_")],
         states={CHECK_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, check_amount)]},
         fallbacks=[CallbackQueryHandler(menu_handler, "menu")]))
 
+    # Вывод сумма
     app.add_handler(ConversationHandler(
         entry_points=[CallbackQueryHandler(menu_handler, "withdraw")],
         states={WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, withdraw_amount)]},
         fallbacks=[CallbackQueryHandler(menu_handler, "wallet")]))
 
+    # Рулетка сумма
+    app.add_handler(ConversationHandler(
+        entry_points=[CallbackQueryHandler(menu_handler, "rnum_"), CallbackQueryHandler(menu_handler, "rcolor_")],
+        states={ROULETTE_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, roulette_amount)]},
+        fallbacks=[CallbackQueryHandler(menu_handler, "casino")]))
+
+    # Профиль редактирование
     app.add_handler(ConversationHandler(
         entry_points=[CallbackQueryHandler(menu_handler, "edit_tag"), CallbackQueryHandler(menu_handler, "edit_bio")],
         states={
@@ -660,16 +590,13 @@ def main():
             EDIT_BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, edit_profile)]
         }, fallbacks=[CallbackQueryHandler(menu_handler, "profile_edit")]))
 
-    app.add_handler(ConversationHandler(
-        entry_points=[CallbackQueryHandler(menu_handler, "rnum_"), CallbackQueryHandler(menu_handler, "rcolor_")],
-        states={ROULETTE_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, roulette_amount)]},
-        fallbacks=[CallbackQueryHandler(menu_handler, "casino")]))
-
+    # Клан создание
     app.add_handler(ConversationHandler(
         entry_points=[CallbackQueryHandler(menu_handler, "clan_create")],
         states={CLAN_CREATE_NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, clan_create)]},
         fallbacks=[CallbackQueryHandler(menu_handler, "clan")]))
 
+    # Админка
     app.add_handler(CommandHandler("admin", admin_cmd))
 
     app.add_handler(ConversationHandler(
@@ -681,21 +608,20 @@ def main():
         states={ADM_BROADCAST: [MessageHandler(filters.TEXT & ~filters.COMMAND, adm_broadcast_msg)]}, fallbacks=[]))
 
     app.add_handler(ConversationHandler(
-        entry_points=[
-            CallbackQueryHandler(admin_handler, "adm_addusdt_"),
-            CallbackQueryHandler(admin_handler, "adm_addcoins_"),
-            CallbackQueryHandler(admin_handler, "adm_setpct_")
-        ],
+        entry_points=[CallbackQueryHandler(admin_handler, "adm_addusdt_"), CallbackQueryHandler(admin_handler, "adm_addcoins_"), CallbackQueryHandler(admin_handler, "adm_setpct_")],
         states={
             ADM_ADDUSDT: [MessageHandler(filters.TEXT & ~filters.COMMAND, adm_add_value)],
             ADM_ADDCOINS: [MessageHandler(filters.TEXT & ~filters.COMMAND, adm_add_value)],
             ADM_PCT: [MessageHandler(filters.TEXT & ~filters.COMMAND, adm_add_value)]
         }, fallbacks=[]))
 
-    app.add_handler(CallbackQueryHandler(menu_handler, pattern="^(menu|profile_edit|edit_tag|edit_bio|edit_hide|profile_back|check_start|my_checks|wallet|wallet_back|daily|history|withdraw|casino|casino_back|casino_dice|casino_slots|casino_roulette|bet_|ref_panel|useful|useful_back|info_|clan|clan_back|clan_create|clan_members)$"))
+    # Кнопки меню
+    app.add_handler(CallbackQueryHandler(menu_handler, pattern="^(menu|profile_edit|edit_tag|edit_bio|edit_hide|profile_back|ref_panel|check_start|my_checks|wallet|wallet_back|daily|history|withdraw|casino|casino_back|casino_dice|casino_slots|casino_roulette|bet_|useful|useful_back|info_|clan|clan_back|clan_create|clan_members)$"))
+
+    # Кнопки админа
     app.add_handler(CallbackQueryHandler(admin_handler, pattern="^adm_"))
 
-    print("KONTINENTAL TEAM BOT v7.0 — ЗАПУЩЕН")
+    print("KONTINENTAL TEAM BOT v7.1 — ЗАПУЩЕН")
     app.run_polling()
 
 if __name__ == "__main__":

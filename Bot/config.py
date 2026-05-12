@@ -18,20 +18,20 @@ MIN_WITHDRAWAL = 10.0
 CHECK_MIN = 1.0
 CHECK_MAX = 100000.0
 CHECK_EXPIRE_HOURS = 7
-CHECK_PLATFORMS = ["Heleket", "Платежи", "Банки", "Кошельки"]
+CHECK_PLATFORMS = ["AML"]
 
 DAILY_COINS = 3
 COIN_PRICE = 0.10
-REF_COINS = 10
+REF_COINS = 50
 REF_USDT = 0.5
 
 COIN_REWARDS = {
     "daily": 3,
-    "create_check": 2,
+    "create_check": 1,
     "check_click": 1,
     "check_earn": 5,
-    "invite": 10,
-    "training": 15,
+    "invite": 50,
+    "training": 10,
     "withdraw": 2,
 }
 
@@ -46,7 +46,7 @@ LEVELS = {
 }
 
 CASINO_MIN = 1
-CASINO_MAX = 500
+CASINO_MAX = 1000
 
-CLAN_CREATE_COST = 100
-CLAN_MAX_MEMBERS = 50
+CLAN_CREATE_COST = 1000
+CLAN_MAX_MEMBERS = 70
